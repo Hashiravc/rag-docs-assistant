@@ -64,8 +64,13 @@ jobs:
           import os
           from huggingface_hub import HfApi
 
-          token = os.environ['HF_TOKEN']
-          space_id = os.environ['HF_SPACE_ID']
+          token = os.environ.get('HF_TOKEN', '').strip()
+          if not token:
+              raise SystemExit(
+                  'ERROR: El secret HF_TOKEN está vacío o no existe en GitHub. '
+                  'Configúralo en Settings -> Secrets and variables -> Actions -> Repository secrets.'
+              )
+          space_id = os.environ['HF_SPACE_ID'].strip()
           api = HfApi(token=token)
           api.create_repo(
               repo_id=space_id,
