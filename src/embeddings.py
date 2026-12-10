@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from typing import TYPE_CHECKING, Protocol
+from zlib import crc32
 
 if TYPE_CHECKING:
     from sentence_transformers import SentenceTransformer
@@ -62,6 +64,21 @@ class EmbeddingModel:
 @lru_cache(maxsize=2)
 def get_embedding_model(
     model_name: str = "intfloat/multilingual-e5-small",
-) -> EmbeddingModel:
-    """Devuelve una instancia cacheada del modelo de embeddings."""
+) -> EmbeddingProvider:
+    """Devuelve una instancia cacheada del proveedor de embeddings."""
+    if model_name == "lexical-hash":
+        return LexicalHashEmbedding()
     return EmbeddingModel(model_name=model_name)
+
+
+class LexicalHashEmbedding:
+    """Representa palabras mediante un vector de frecuencia de tamaño fijo."""
+
+    def embed_query(self, query: str) -> list[float]:
+        vector = [0.0] * 4096
+        for token in re.findall(r"\w+", query.casefold()):
+            vector[crc32(token.encode("utf-8")) % len(vector)] += 1.0
+        return vector
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [self.embed_query(text) for text in texts]
