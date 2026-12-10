@@ -1,0 +1,27 @@
+# Entornos virtuales y variables privadas
+.venv/
+venv/
+env/
+.env
+
+# Caché de Python y herramientas
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Bases vectoriales locales y artefactos de build/deploy
+chroma_db/
+space_dist/
+dist/
+build/
+*.egg-info/
+
+# Logs e IDE
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

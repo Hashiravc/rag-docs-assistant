@@ -1,0 +1,26 @@
+MANUAL DE SOPORTE TÉCNICO Y OPERACIONES - ACME CLOUD S.A.
+Versión 2.4 - Vigente desde enero de 2026
+
+1. HORARIOS DE ATENCIÓN
+El equipo de Soporte Técnico de Acme Cloud atiende de lunes a viernes de 08:00 a 20:00 (hora UTC-5).
+Para clientes con plan Enterprise, existe una guardia de emergencias 24/7 disponible mediante el canal telefónico exclusivo #9900-ACME.
+
+2. ACUERDOS DE NIVEL DE SERVICIO (SLA)
+- Severidad 1 (Crítica - servicio caído en producción): primera respuesta en máximo 15 minutos.
+- Severidad 2 (Alta - degradación severa sin alternativa): primera respuesta en máximo 2 horas.
+- Severidad 3 (Media - incidencia funcional con solución temporal): primera respuesta en máximo 8 horas hábiles.
+- Severidad 4 (Baja - dudas generales o solicitudes de mejora): primera respuesta en máximo 24 horas hábiles.
+
+3. PLANES Y LÍMITES DE ALMACENAMIENTO
+- Plan Starter: hasta 5 usuarios, 50 GB de almacenamiento y retención de logs por 7 días. Precio: 29 USD/mes.
+- Plan Pro: hasta 25 usuarios, 500 GB de almacenamiento y retención de logs por 30 días. Precio: 99 USD/mes.
+- Plan Enterprise: usuarios ilimitados, desde 5 TB de almacenamiento, SSO SAML 2.0 y retención de logs por 365 días.
+
+4. POLÍTICA DE REEMBOLSOS Y CANCELACIÓN
+Los clientes pueden cancelar su suscripción en cualquier momento desde el panel de facturación sin penalización.
+Si la cancelación ocurre dentro de los primeros 14 días desde la contratación inicial, Acme Cloud otorga un reembolso completo del 100%. Pasados los 14 días, el servicio permanece activo hasta finalizar el ciclo mensual ya abonado.
+
+5. ESCALAMIENTO DE INCIDENTES
+- Nivel 1 (Mesa de ayuda): triaje inicial, validación de credenciales y reinicio de servicios gestionados.
+- Nivel 2 (Ingeniería de plataforma): análisis de trazas, base de datos y configuración de red VPC.
+- Nivel 3 (SRE y Arquitectura): parches de emergencia y recuperación ante desastres (RTO objetivo de 30 minutos).
