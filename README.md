@@ -243,7 +243,7 @@ Para que el pipeline y la demo funcionen de forma segura sin exponer credenciale
 
 Puedes probar el asistente directamente en Hugging Face Spaces:
 
-- **Space en vivo:** [https://huggingface.co/spaces/Hashiravc/rag-docs-assistant](https://huggingface.co/spaces/Hashiravc/rag-docs-assistant)
+- **Space en vivo:** [https://huggingface.co/spaces/Belen1701/rag-docs-assistant](https://huggingface.co/spaces/Belen1701/rag-docs-assistant)
 
 Espacio reservado para las capturas de la aplicación en funcionamiento:
 
@@ -277,5 +277,5 @@ Como siguientes pasos para llevarlo a producción:
 Construir un flujo RAG confiable depende tanto del prompting estricto y la calidad del *chunking* como de automatizar pruebas y despliegues desde el primer día. Con menos de 400 líneas de código modular en Python ya cuentas con una base sólida, verificable y lista para extender.
 
 - **Repositorio en GitHub:** [https://github.com/Hashiravc/rag-docs-assistant](https://github.com/Hashiravc/rag-docs-assistant)
-- **Demo en Hugging Face Spaces:** [https://huggingface.co/spaces/Hashiravc/rag-docs-assistant](https://huggingface.co/spaces/Hashiravc/rag-docs-assistant)
+- **Demo en Hugging Face Spaces:** [https://huggingface.co/spaces/Belen1701/rag-docs-assistant](https://huggingface.co/spaces/Belen1701/rag-docs-assistant)
 - **Documentación consultada:** [Gradio Docs](https://www.gradio.app/docs), [ChromaDB Docs](https://docs.trychroma.com/), [Groq API Docs](https://console.groq.com/docs/overview) y [Hugging Face Hub Python SDK](https://huggingface.co/docs/huggingface_hub/index).

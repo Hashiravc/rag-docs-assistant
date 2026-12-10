@@ -58,7 +58,7 @@ jobs:
       - name: Subir proyecto a Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE_ID: ${{ github.repository_owner }}/rag-docs-assistant
+          HF_SPACE_ID: Belen1701/rag-docs-assistant
         run: |
           python -c "
           import os

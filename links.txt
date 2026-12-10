@@ -1,4 +1,4 @@
 Proyecto: rag-docs-assistant
 Repositorio GitHub: https://github.com/Hashiravc/rag-docs-assistant
-Hugging Face Space: https://huggingface.co/spaces/Hashiravc/rag-docs-assistant
+Hugging Face Space: https://huggingface.co/spaces/Belen1701/rag-docs-assistant
 Artículo en Dev.to: (completar con la URL tras publicar en Dev.to)
