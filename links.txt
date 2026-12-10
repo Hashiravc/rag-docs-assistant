@@ -1,4 +1,3 @@
-Proyecto: rag-docs-assistant
-Repositorio GitHub: https://github.com/Hashiravc/rag-docs-assistant
-Hugging Face Space: https://huggingface.co/spaces/Belen1701/rag-docs-assistant
-Artículo en Dev.to: (completar con la URL tras publicar en Dev.to)
+Artículo: https://github.com/Hashiravc/rag-docs-assistant/blob/main/README.md
+Repositorio: https://github.com/Hashiravc/rag-docs-assistant
+Demo en Render: https://rag-docs-assistant-wily.onrender.com

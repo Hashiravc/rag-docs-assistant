@@ -1,12 +1,4 @@
----
-title: "Cómo construí una app RAG con Python, Groq y Hugging Face Spaces (con CI/CD)"
-published: true
-description: "Guía paso a paso para crear, probar y desplegar una aplicación RAG de forma automatizada."
-tags: rag, python, ai, devops
-cover_image: "https://raw.githubusercontent.com/Hashiravc/rag-docs-assistant/main/docs/img/cover.png"
----
-
-[![CI/CD - Test and Deploy to HF Spaces](https://github.com/Hashiravc/rag-docs-assistant/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Hashiravc/rag-docs-assistant/actions/workflows/ci-cd.yml)
+[![Pruebas en GitHub Actions](https://github.com/Hashiravc/rag-docs-assistant/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Hashiravc/rag-docs-assistant/actions/workflows/ci-cd.yml)
 
 # rag-docs-assistant: Asistente de documentos con RAG, Groq y despliegue automatizado
 
@@ -16,7 +8,7 @@ Cuando conectamos un modelo de lenguaje grande (LLM) directamente a un chat empr
 
 **Retrieval-Augmented Generation (RAG)** resuelve este problema sin necesidad de reentrenar ni hacer *fine-tuning* del modelo. En lugar de pedirle al LLM que confíe únicamente en su memoria paramétrica, el sistema recupera primero los fragmentos más relevantes de nuestros documentos y los inserta como contexto verificable dentro del prompt. Además, si la información no aparece en esos fragmentos, instruimos explícitamente al modelo para que responda `"No encontré eso en los documentos"` y cite siempre las fuentes utilizadas.
 
-En este artículo te muestro cómo diseñé, probé y desplegué **rag-docs-assistant**: una aplicación web en Python capaz de indexar archivos PDF, TXT y Markdown, responder preguntas en español y desplegarse automáticamente en Hugging Face Spaces tras pasar la suite de pruebas en GitHub Actions.
+En este artículo te muestro cómo diseñé, probé y desplegué **rag-docs-assistant**: una aplicación web en Python capaz de indexar archivos PDF, TXT y Markdown, responder preguntas en español con citas. GitHub Actions ejecuta las pruebas y la demo pública corre en Render.
 
 ---
 
@@ -28,13 +20,13 @@ El flujo completo se divide en dos fases: **indexación** (ingesta y vectorizaci
 flowchart LR
     A["Documentos (PDF, TXT, MD)"] --> B["Ingesta (pypdf / texto)"]
     B --> C["Chunking (800 chars / overlap 120)"]
-    C --> D["Embeddings (multilingual-e5-small)"]
+    C --> D["Embeddings semánticos o léxicos"]
     D --> E["Vector DB (ChromaDB)"]
     Q["Pregunta del usuario"] --> D2["Embedding de consulta"]
     D2 --> F["Retriever (Top-K = 4)"]
     E --> F
     F --> G["Prompt con contexto estricto"]
-    G --> H["LLM Groq (llama-3.1-8b-instant)"]
+    G --> H["Groq (openai/gpt-oss-20b)"]
     H --> I["Respuesta + Fuentes citadas"]
 ```
 
@@ -44,12 +36,12 @@ flowchart LR
 
 Elegí cada pieza buscando simplicidad, latencia baja en CPU/API y cero costos de infraestructura para la demo:
 
-- **Gradio (`6.33.0`):** permite construir la interfaz de carga de archivos, chat y panel de citas en un solo archivo Python (`app.py`), con soporte nativo en Hugging Face Spaces.
+- **Gradio (`6.33.0`):** permite construir la interfaz de carga de archivos, chat y panel de citas en un solo archivo Python (`app.py`).
 - **LangChain Text Splitters (`1.2.0`) + `pypdf`:** extraen texto página a página y segmentan con `RecursiveCharacterTextSplitter` respetando párrafos y oraciones antes de cortar por longitud.
-- **`intfloat/multilingual-e5-small` (`sentence-transformers`):** modelo ligero (384 dimensiones) con excelente desempeño en español, ejecutable en CPU dentro de un Space gratuito.
+- **`intfloat/multilingual-e5-small` (`sentence-transformers`):** modelo multilingüe de 384 dimensiones usado para la búsqueda semántica local.
 - **ChromaDB (`1.5.9`):** base vectorial embebida que funciona tanto en memoria (`EphemeralClient`) como en disco (`PersistentClient`), ideal para no depender de servicios externos.
-- **Groq API (`llama-3.1-8b-instant`):** ofrece inferencia ultrarrápida y capa gratuita generosa sin necesidad de GPU propia.
-- **Pytest + GitHub Actions:** garantizan que cada `push` a `main` valide la lógica antes de publicar en producción.
+- **Groq API (`openai/gpt-oss-20b`):** genera las respuestas en español usando los fragmentos recuperados.
+- **Pytest + GitHub Actions:** ejecutan la suite de pruebas en cada cambio a `main`.
 
 ---
 
@@ -131,6 +123,8 @@ class EmbeddingModel:
         return vector.tolist()
 ```
 
+La demo pública usa `EMBEDDING_MODEL=lexical-hash`. Cada palabra se asigna de forma determinista a una posición en un vector de 4096 dimensiones. Esto evita cargar SentenceTransformers y PyTorch en Render. La búsqueda léxica depende de las palabras compartidas y puede perder coincidencias cuando la pregunta usa sinónimos.
+
 ### Vector Store (`src/vectorstore.py`)
 
 `VectorStore` encapsula ChromaDB usando `hnsw:space: cosine`. Al indexar con `upsert`, evitamos errores si el usuario vuelve a subir el mismo documento:
@@ -174,7 +168,7 @@ SYSTEM_PROMPT = (
 
 Toda la parametrización (`GROQ_API_KEY`, `CHUNK_SIZE`, `CHUNK_OVERLAP`, `TOP_K` y `CHROMA_PERSIST_DIR`) se centraliza en `src/config.py` mediante `Settings` y `python-dotenv`, evitando valores mágicos o credenciales en el código fuente.
 
-Al iniciar la aplicación en `app.py`, `create_demo` indexa automáticamente los tres documentos de ejemplo ubicados en `data/` (`guia_rag_arquitectura.md`, `manual_soporte_acme.txt` y `politicas_internas_acme.pdf`) para que la demo funcione desde el primer segundo. Además, permite subir archivos adicionales, limpiar la base vectorial y mostrar debajo del chat cada fragmento recuperado con su archivo, página y puntaje de similitud:
+Al iniciar la aplicación en `app.py`, `create_demo` indexa automáticamente los tres documentos de ejemplo ubicados en `data/` (`guia_rag_arquitectura.md`, `manual_soporte_acme.txt` y `politicas_internas_acme.pdf`) para que la demo funcione desde el primer segundo. En local se pueden subir archivos y limpiar la base. La demo pública habilita `PUBLIC_DEMO=1` y permite consultar los ejemplos precargados. Ambas modalidades muestran los fragmentos recuperados con su archivo, página y puntaje de similitud:
 
 ```python
     def handle_chat(
@@ -207,7 +201,7 @@ cd rag-docs-assistant
 python -m venv .venv
 source .venv/bin/activate  # En Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env       # Añade tu GROQ_API_KEY
+cp .env.example .env       # Edita GROQ_API_KEY y establece GROQ_MODEL=openai/gpt-oss-20b
 python app.py
 ```
 
@@ -223,59 +217,29 @@ En `tests/` cubrimos tres áreas críticas sin depender de llamadas externas ni 
 
 ---
 
-## 6. Despliegue automatizado (CI/CD)
+## 6. Despliegue en Render
 
-El archivo `.github/workflows/ci-cd.yml` define dos jobs encadenados en cada `push` a `main`:
+Creé un servicio web de Python en el plan Free usando un Blueprint definido en `render.yaml`. Render usa Python 3.11, instala `deploy/requirements-render.txt` y arranca la aplicación con `python app.py`. Gradio escucha en `0.0.0.0` y toma el puerto de la variable `PORT`.
 
-1. **`test`:** instala las dependencias de `requirements.txt` y ejecuta `pytest -v`.
-2. **`deploy` (`needs: test`):** solo corre si las pruebas pasan. Ejecuta `python deploy/prepare_space.py --output space_dist` para copiar el código de ejecución junto al `README.md` con metadatos de Gradio y sube el paquete resultante a Hugging Face Spaces mediante `HfApi.upload_folder`.
+En **Environment** de Render configuré `GROQ_API_KEY` como secreto y `GROQ_MODEL=openai/gpt-oss-20b`. El Blueprint activa la búsqueda léxica y el modo de consulta pública con documentos precargados.
 
-### Secrets necesarios
+GitHub Actions ejecuta `pytest -v`. El job anterior de Hugging Face queda disponible mediante ejecución manual. El primer despliegue en Render se inició desde el Blueprint y la actualización del modelo desde el panel de Render. El Blueprint declara `autoDeployTrigger: checksPass` para una integración de Git conectada. Con un origen configurado por URL pública, los despliegues del servicio se inician manualmente. [Documentación de despliegues de Render](https://render.com/docs/deploys)
 
-Para que el pipeline y la demo funcionen de forma segura sin exponer credenciales:
+## 7. Prueba en la demo pública
 
-- **En GitHub** (*Settings → Secrets and variables → Actions*): añade `HF_TOKEN` (token de Hugging Face con permiso de escritura).
-- **En Hugging Face Space** (*Settings → Variables and secrets → Repository secrets*): añade `GROQ_API_KEY` con tu clave de Groq.
+Abrí el [chat en Render](https://rag-docs-assistant-wily.onrender.com) y pregunté **«¿Cuál es el SLA de primera respuesta para Severidad 1?»**. El chat respondió **«máximo 15 minutos»**, citó `manual_soporte_acme.txt`, página 1, y mostró el fragmento correspondiente en el panel de fuentes. En esa prueba la app indexó nueve fragmentos de tres documentos.
 
----
+## 8. Problemas que encontré durante el despliegue
 
-## 7. Demo en vivo
+- **Hugging Face devolvió HTTP 402.** El plan de mi cuenta no permitía crear un Space Gradio con CPU básica. Moví la demo a Render.
+- **El modelo de Groq devolvió HTTP 404.** Groq retiró `llama-3.1-8b-instant` del plan gratuito. Configuré `openai/gpt-oss-20b`, redeplegué y comprobé la respuesta con cita. [Modelos retirados de Groq](https://console.groq.com/docs/deprecations)
+- **SonarCloud recibió un informe duplicado.** El panel mostró que ya había procesado un informe para el mismo commit. La puerta de calidad figuró como aprobada y GitHub Actions registró las pruebas como exitosas. [Ejecución de GitHub Actions](https://github.com/Hashiravc/rag-docs-assistant/actions/runs/48465560452)
 
-Puedes probar el asistente directamente en Hugging Face Spaces:
+## 9. Límites de la demo
 
-- **Space en vivo:** [https://huggingface.co/spaces/Belen1701/rag-docs-assistant](https://huggingface.co/spaces/Belen1701/rag-docs-assistant)
+La instancia gratuita de Render se suspende tras un periodo de inactividad, por lo que la primera visita puede tardar mientras arranca. La demo consulta los archivos de ejemplo y reconstruye el índice al arrancar. Para probar documentos propios y recuperación semántica, se puede ejecutar la versión local. Cada pregunta se usa como consulta independiente para recuperar contexto. [Plan gratuito de Render](https://render.com/docs/free)
 
-Espacio reservado para las capturas de la aplicación en funcionamiento:
+## 10. Enlaces
 
-![Pantalla principal de rag-docs-assistant con documentos de ejemplo](docs/img/app-home.png)
-
-![Respuesta generada con fragmentos y fuentes citadas](docs/img/rag-sources.png)
-
----
-
-## 8. Problemas encontrados y cómo los resolví
-
-1. **Conflicto entre front matter de Dev.to y Hugging Face Spaces:** tanto Dev.to como HF Spaces exigen un bloque YAML al inicio de `README.md`, pero con campos incompatibles. Lo resolví manteniendo el artículo de Dev.to en la raíz y creando `deploy/prepare_space.py`, que genera un `README.md` específico con `sdk: gradio` y `app_file: app.py` dentro de `space_dist/` durante el despliegue.
-2. **Cambios de API en Gradio 6:** en `gradio==6.33.0`, el parámetro `type` desapareció de `gr.Chatbot` y propiedades como `theme` y `css` pasaron de `gr.Blocks()` a `demo.launch()`. Ajustar esos puntos evitó errores `TypeError` al arrancar.
-3. **Pruebas rápidas en CI sin descargar modelos de 470 MB:** al definir un `Protocol` (`EmbeddingProvider`), los tests de `VectorStore` inyectan un embedder determinista en memoria y completan en pocos segundos.
-
----
-
-## 9. Costos, límites y mejoras futuras
-
-Con el stack actual, el costo monetario para una demo es **$0**: Groq ofrece acceso gratuito con límites por minuto y Hugging Face Spaces provee CPU básica gratuita (`cpu-basic`, 16 GB RAM). El límite principal es la persistencia efímera del almacenamiento en Spaces gratuitos y la ausencia de historial conversacional multi-turno en la búsqueda vectorial.
-
-Como siguientes pasos para llevarlo a producción:
-- Añadir **reranking** (por ejemplo con un *cross-encoder* ligero) tras recuperar `top_k=10` candidatos.
-- Integrar **evaluación automática con RAGAS** para medir fidelidad (*faithfulness*) y relevancia del contexto.
-- Incorporar **memoria de chat** con reformulación de preguntas (*query condensation*) para soportar repreguntas contextuales.
-
----
-
-## 10. Conclusiones y links
-
-Construir un flujo RAG confiable depende tanto del prompting estricto y la calidad del *chunking* como de automatizar pruebas y despliegues desde el primer día. Con menos de 400 líneas de código modular en Python ya cuentas con una base sólida, verificable y lista para extender.
-
-- **Repositorio en GitHub:** [https://github.com/Hashiravc/rag-docs-assistant](https://github.com/Hashiravc/rag-docs-assistant)
-- **Demo en Hugging Face Spaces:** [https://huggingface.co/spaces/Belen1701/rag-docs-assistant](https://huggingface.co/spaces/Belen1701/rag-docs-assistant)
-- **Documentación consultada:** [Gradio Docs](https://www.gradio.app/docs), [ChromaDB Docs](https://docs.trychroma.com/), [Groq API Docs](https://console.groq.com/docs/overview) y [Hugging Face Hub Python SDK](https://huggingface.co/docs/huggingface_hub/index).
+- [Repositorio en GitHub](https://github.com/Hashiravc/rag-docs-assistant)
+- [Chat público en Render](https://rag-docs-assistant-wily.onrender.com)
