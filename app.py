@@ -94,6 +94,7 @@ def format_sources_markdown(sources: list[RetrievedChunk]) -> str:
 
 def create_demo(state: AppState | None = None) -> gr.Blocks:
     """Construye la aplicación Gradio lista para lanzar o testear."""
+    public_demo = os.getenv("PUBLIC_DEMO") == "1"
     if state is None:
         settings = get_settings()
         state = AppState(settings)
@@ -163,23 +164,27 @@ def create_demo(state: AppState | None = None) -> gr.Blocks:
     with gr.Blocks(title="rag-docs-assistant") as demo:
         gr.Markdown(
             "# rag-docs-assistant\n"
-            "Asistente **RAG (Retrieval-Augmented Generation)** en Python con "
-            "`multilingual-e5-small`, **ChromaDB** y **Groq (`llama-3.1-8b-instant`)**. "
-            "Sube tus documentos PDF, TXT o MD y haz preguntas con citas verificables."
+            + (
+                "Consulta los documentos de ejemplo y revisa las fuentes citadas."
+                if public_demo
+                else "Asistente RAG con ChromaDB y Groq. "
+                "Sube tus documentos PDF, TXT o MD y haz preguntas con citas verificables."
+            )
         )
 
         with gr.Row():
             with gr.Column(scale=1, min_width=290):
                 gr.Markdown("### 1. Documentos")
-                file_input = gr.File(
-                    label="Subir archivos (.pdf, .txt, .md)",
-                    file_count="multiple",
-                    file_types=[".pdf", ".txt", ".md"],
-                )
-                upload_btn = gr.Button("Indexar documentos", variant="primary")
-                with gr.Row():
-                    samples_btn = gr.Button("Cargar ejemplos")
-                    clear_kb_btn = gr.Button("Limpiar base", variant="stop")
+                if not public_demo:
+                    file_input = gr.File(
+                        label="Subir archivos (.pdf, .txt, .md)",
+                        file_count="multiple",
+                        file_types=[".pdf", ".txt", ".md"],
+                    )
+                    upload_btn = gr.Button("Indexar documentos", variant="primary")
+                    with gr.Row():
+                        samples_btn = gr.Button("Cargar ejemplos")
+                        clear_kb_btn = gr.Button("Limpiar base", variant="stop")
 
                 status_md = gr.Markdown(
                     value=format_status(
@@ -224,21 +229,22 @@ def create_demo(state: AppState | None = None) -> gr.Blocks:
                         elem_classes=["sources-box"],
                     )
 
-        upload_btn.click(
-            fn=handle_upload,
-            inputs=[file_input],
-            outputs=[status_md],
-        )
-        samples_btn.click(
-            fn=handle_load_samples,
-            inputs=[],
-            outputs=[status_md],
-        )
-        clear_kb_btn.click(
-            fn=handle_clear_kb,
-            inputs=[],
-            outputs=[status_md, chatbot, sources_output],
-        )
+        if not public_demo:
+            upload_btn.click(
+                fn=handle_upload,
+                inputs=[file_input],
+                outputs=[status_md],
+            )
+            samples_btn.click(
+                fn=handle_load_samples,
+                inputs=[],
+                outputs=[status_md],
+            )
+            clear_kb_btn.click(
+                fn=handle_clear_kb,
+                inputs=[],
+                outputs=[status_md, chatbot, sources_output],
+            )
         send_btn.click(
             fn=handle_chat,
             inputs=[question_input, chatbot],

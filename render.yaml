@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: rag-docs-assistant
+    runtime: python
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    buildCommand: python -m pip install -r deploy/requirements-render.txt
+    startCommand: python app.py
+    healthCheckPath: /
+    envVars:
+      - key: EMBEDDING_MODEL
+        value: lexical-hash
+      - key: PUBLIC_DEMO
+        value: "1"
+      - key: GROQ_API_KEY
+        sync: false
